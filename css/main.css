@@ -23,7 +23,7 @@ body{font-size:16px;}
 .hero_txt_box strong{font-family: Galada; font-size:35px; color:#FFD358;}
 .hero_txt_box h2{ font-size:45px; font-weight:500; padding:14px 0;}
 .hero_txt_box span{ font-size:20px; font-weight:100; display: flex;}
-.hero_txt_box p{margin-top:40px; }
+.hero_txt_box p{margin-top:40px;}
 .hero_txt_box p a{ color:#fff; background:#2A5EEC; border-radius:40px; display: inline-block; font-size:18px; padding:14px 50px;}
 
 .hero_dot_box{position: absolute; top:280px; left:-40px;}

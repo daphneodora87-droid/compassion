@@ -1,0 +1,36 @@
+@charset "UTF-8";
+@import url(reset.css);
+@import url(font.css);
+@import url('https://fonts.googleapis.com/css2?family=Galada&display=swap');
+
+
+body{font-size:16px;}
+.container{width:1400px; margin:0 auto;position: relative;}
+
+#main{width:100%;  position: relative;}
+#main nav{ font-weight:300;width:1400px;position: absolute;font-size:16px; top:10px; display: flex; justify-content:space-around;align-items: center; }
+#main nav h1{}
+#main nav .top_menu{display: flex; flex-grow: 1; padding-left:100px;}
+#main nav .top_menu li a{color:#fff; padding:0 35px;}
+#main nav .login{display: flex;}
+
+#main nav .login li a{color:#fff; display: flex; }
+#main nav .login li:nth-child(1){border-right:1px solid rgba(255, 255, 255,0.5);padding-right:15px;}
+#main nav .login li:nth-child(2){padding-left:15px;}
+
+
+.hero_txt_box{position: absolute; color:#fff; top:220px;}
+.hero_txt_box strong{font-family: Galada; font-size:35px; color:#FFD358;}
+.hero_txt_box h2{ font-size:45px; font-weight:500; padding:14px 0;}
+.hero_txt_box span{ font-size:20px; font-weight:100; display: flex;}
+.hero_txt_box p{margin-top:40px; }
+.hero_txt_box p a{ color:#fff; background:#2A5EEC; border-radius:40px; display: inline-block; font-size:18px; padding:14px 50px;}
+
+.hero_dot_box{position: absolute; top:280px; left:-40px;}
+.hero_dot_box ul{}
+.hero_dot_box ul li{width:8px; height:8px; border-radius:10px; background:#fff; margin:15px 0 }
+.hero_dot_box ul li:hover{border:5px solid #2A5EEC}
+
+
+
+#section01{background:url(../images/section01_bg.png) 0 -200px no-repeat; width:100%;}

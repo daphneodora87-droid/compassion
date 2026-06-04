@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>compassion</title>
     <link rel="stylesheet" href="css/main.css">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
 </head>
 <body>
     <div id="main">
         <div class="container">
-            <nav>
-                <h1><a href="#"><img src="images/logo.png" alt=""></a></h1>
+            <h1><a href="#"><img src="images/logo.png" alt=""></a></h1>
+            <nav class="nav_box">
                 <ul class="top_menu">
                     <li><a href="#">소개</a></li>
                     <li><a href="#">어린이후원</a></li>
@@ -21,6 +22,63 @@
                 <ul class="login">
                     <li><a href="#">로그인</a></li>
                     <li><a href="#">회원가입</a></li>
+                </ul>
+            </nav>
+            <div class="hamburger">
+                <span></span>
+            </div>
+            <nav class="menu_wrap">
+                <ul class="top_menu">
+                    <li>
+                        <a href="#">소개</a>
+                        <ul class="top_menu_sub">
+                            <li><a href="#">한눈에 보는 컴패션</a></li>
+                            <li><a href="#">찾아오시는 길</a></li>
+                            <li><a href="#">FAQ</a></li>
+                            <li><a href="#">서브메뉴4</a></li>
+                        </ul>
+                    </li>
+                    <li>
+                        <a href="#">어린이후원</a>
+                        <ul class="top_menu_sub">
+                            <li><a href="#">1:1 어린이양육</a></li>
+                            <li><a href="#">1:1 어린이양육 플러스</a></li>
+                            <li><a href="#">후원FAQ</a></li>
+                            <li><a href="#">후원문의</a></li>
+                        </ul>
+                    </li>
+                    <li>
+                        <a href="#">맞춤후원</a>
+                        <ul class="top_menu_sub">
+                            <li><a href="#">맞춤1</a></li>
+                            <li><a href="#">맞춤2</a></li>
+                            <li><a href="#">맞춤3</a></li>
+                            <li><a href="#">맞춤4</a></li>
+                        </ul>
+                    </li>
+                    <li>
+                        <a href="#">참여</a>
+                        <ul class="top_menu_sub">
+                            <li><a href="#">캠페인</a></li>
+                            <li><a href="#">봉사</a></li>
+                            <li><a href="#">이벤트</a></li>
+                            <li><a href="#">스토리</a></li>
+                        </ul>
+                    </li>
+                    <li>
+                        <a href="#">소식</a>
+                        <ul class="top_menu_sub">
+                            <li><a href="#">공지사항</a></li>
+                            <li><a href="#">뉴스</a></li>
+                            <li><a href="#">영상</a></li>
+                            <li><a href="#">매거진</a></li>
+                        </ul>
+                    </li>
+
+                </ul>
+                <ul class="login">
+                    <li><a href="#"><span class="material-symbols-outlined">login</span>로그인</a></li>
+                    <li><a href="#"><span class="material-symbols-outlined">account_circle</span>회원가입</a></li>
                 </ul>
             </nav>
             <div class="hero_txt_box">
@@ -39,25 +97,56 @@
                     <li><a href="#section05"></a></li>
                 </ul>
             </div>
-
          </div>
-        <div class="hero">
-            <img src="images/hero.png" alt="">
-        </div>
-       
+        <video src="video/hero.mp4" autoplay muted playsinline loop></video>
     </div>
     <div id="section01">
         <div class="container">
             <div class="about">
-                <h3>About<br>Compassion</h3>
-                <p>한국컴패션은 <strong>도움을 받던 나라</strong>에서 <br><strong></strong>도움을 주는 후원국</strong>이 된 첫 사례로 2003년 설립되었습니다.</p>
-                <span></span>
-                <figure><img src="" alt=""></figure>
+                <h3>About<br><strong>Compassion</strong></h3>
+                <p>한국컴패션은 <strong>도움을 받던 나라</strong>에서 <span class="pt"><strong>도움을 주는 후원국</strong>이 된 첫 사례로 2003년 설립되었습니다.</span></p>
+                <span class="aboutxt">현재 약 14만 명의 어린이들이 한국 후원자들을 통해 양육 받고 있습니다.</span>
+                <figure><img src="images/section_img.png" alt=""></figure>
             </div>
+            <div class="about_list">
+                <div class="about_list_style l01">      
+                    <figure><img src="images/about_01.png" alt=""></figure>
+                    <div class="list_box">
+                        <strong><span><img src="images/about_dot.png" alt=""></span>컴패션이 돕는 나라</strong>
+                        <p><span>전 세계 29개국에서 도움이 필요한 </span>어린이를 양육하고 있습니다.</span></p>
+                    </div>                                  
+                </div>
+                <div class="about_list_style l02">
+                    <figure><img src="images/about_02.png" alt=""></figure>
+                    <div class="list_box">
+                        <strong><span><img src="images/about_dot.png" alt=""></span>컴패션 홍보대사</strong>
+                        <p><span>신애라 · 션 · 정혜영 · 이성미 </span>· 송은이 · 이영표.</span></p>
+                    </div>
+                </div>
+                <div class="about_list_style l03">
+                    <figure><img src="images/about_03.png" alt=""></figure>
+                    <div class="list_box">
+                        <strong><span><img src="images/about_dot.png" alt=""></span>컴패션의 양육</strong>
+                        <p><span>어린이가 자립 가능한 성인이 </span><span>될 때까지 전인적으로 지원합니다.</span></p>
+                    </div>    
+                </div>
+                <div class="about_list_style l04">
+                    <figure><img src="images/about_04.png" alt=""></figure>
+                    <div class="list_box">
+                        <strong><span><img src="images/about_dot.png" alt=""></span>컴패션의 투명경영</strong>
+                        <p><span>후원자님이 맡기신 자원을 </span><span>투명하고 정직하게 사용합니다.</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="line-wrap">
+            <svg width="500" height="500" viewBox="0 0 500 500">
+                <path class="yello-path" d="M9.50391 9.50195C59.0039 23.6686 169.204 72.602 214.004 155.002C258.804 237.402 252.004 280.335 243.004 291.502C210.004 317.335 140.704 345.602 127.504 252.002C127.504 192.402 172.837 168.169 195.504 163.502C225.504 157.835 297.604 159.902 346.004 213.502C406.504 280.502 484.004 398.002 495.004 510.002" fill="none" stroke="#FFD358" stroke-width="18" />
+            </svg>
         </div>
     </div>
     <div id="section02">
-
+        <div class="container"></div> 
     </div>
     <div id="section03">
 
@@ -71,5 +160,8 @@
     <footer>
 
     </footer>
+
+    <script src="script/jquery-4.0.0.min.js"></script>
+    <script src="script/action.js"></script>
 </body>
 </html>

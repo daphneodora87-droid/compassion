@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>파도 → 글자 파티클 데모</title>
+    <link rel="stylesheet" href="css/font.css">
+    <style>
+        * {margin:0; padding:0; box-sizing:border-box;}
+        body {background:#000;}
+        canvas {display:block; position:fixed; inset:0;}   /* 3D 화면은 고정, 스크롤은 뒤에서 */
+        .scroll_space {height:700vh;}                       /* 스크롤 거리 확보 (파도→글자→유지→흘러내림) */
+        .hint {position:fixed; left:50%; bottom:26px; transform:translateX(-50%); color:rgba(255,255,255,0.45); font-family:sans-serif; font-size:13px; letter-spacing:1px;}
+        /* 스크롤 진행 네비게이션 (우측 세로) */
+        .pnav {position:fixed; right:42px; top:50%; transform:translateY(-50%); z-index:20; display:flex; align-items:center; gap:20px; font-family:'A2z', sans-serif;}
+        .pnav__labels {display:flex; flex-direction:column; justify-content:space-between; height:210px; text-align:right;}
+        .pnav__labels button {background:none; border:0; padding:0; cursor:pointer; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.35); transition:color .3s, letter-spacing .3s;}
+        .pnav__labels button.on {color:#fff; letter-spacing:3px;}
+        .pnav__track {position:relative; width:2px; height:210px; background:rgba(255,255,255,0.14); border-radius:2px;}
+        .pnav__fill {position:absolute; top:0; left:0; width:100%; height:0; border-radius:2px;
+            background:linear-gradient(180deg,#f4d0e6,#cfe6f4,#d4f2df,#e0d2f4);}
+        .pnav__thumb {position:absolute; left:50%; top:0; width:11px; height:11px; border-radius:50%;
+            transform:translate(-50%,-50%); background:#fff; box-shadow:0 0 14px rgba(244,208,230,0.95);}
+        .pnav__pct {position:absolute; left:50%; top:0; transform:translate(16px,-50%); font-size:11px; color:rgba(255,255,255,0.6); white-space:nowrap;}
+        @media (max-width:820px){ .pnav {right:18px; gap:12px;} .pnav__labels {display:none;} .pnav__track, .pnav__labels {height:150px;} }
+
+        /* ══════ 업적 섹션 ══════ */
+        .achieve {position:relative; z-index:5; background:#0a0a0c; color:#fff; padding:180px 8vw 220px; font-family:'A2z', sans-serif; overflow:hidden;}
+        /* 상단 중앙에서 은은하게 번지는 자개 글로우 */
+        .achieve::before {content:""; position:absolute; top:-20%; left:50%; transform:translateX(-50%);
+            width:900px; height:600px; border-radius:50%; pointer-events:none;
+            background:radial-gradient(closest-side, rgba(200,180,230,0.18), rgba(160,200,230,0.10), transparent 70%); filter:blur(20px);}
+
+        .achieve__head {position:relative; text-align:center; margin-bottom:130px;}
+        .achieve__head .eyebrow {display:inline-flex; align-items:center; gap:14px; font-size:13px; letter-spacing:5px; color:rgba(255,255,255,0.4); text-transform:uppercase;}
+        .achieve__head .eyebrow::before, .achieve__head .eyebrow::after {content:""; width:36px; height:1px; background:rgba(255,255,255,0.3);}
+        .achieve__head h2 {font-size:48px; font-weight:700; margin-top:22px; letter-spacing:-0.5px;
+            background:linear-gradient(90deg,#f4d0e6,#cfe6f4,#d4f2df,#e0d2f4); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;}
+
+        .stats {position:relative; display:grid; grid-template-columns:repeat(4,1fr); max-width:1080px; margin:0 auto;}
+        /* 카드 박스 대신 항목 사이 얇은 세로 구분선 */
+        .stat {position:relative; text-align:center; padding:10px 24px;}
+        .stat + .stat::before {content:""; position:absolute; left:0; top:12%; height:76%; width:1px;
+            background:linear-gradient(180deg, transparent, rgba(255,255,255,0.16), transparent);}
+        .stat__num {position:relative; display:inline-block; font-size:74px; font-weight:700; line-height:1; letter-spacing:-2px;
+            background:linear-gradient(160deg,#ffffff 40%,#d9c6ec 75%,#bcd6ee); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;}
+        .stat__num .suffix {font-size:34px; letter-spacing:0; margin-left:3px; -webkit-text-fill-color:rgba(255,255,255,0.55);}
+        /* 숫자 아래 자개 언더라인 (호버 시 확장) */
+        .stat__label {position:relative; font-size:15.5px; font-weight:300; color:rgba(255,255,255,0.5); margin-top:22px; padding-top:20px;}
+        .stat__label::before {content:""; position:absolute; top:0; left:50%; transform:translateX(-50%);
+            width:26px; height:2px; border-radius:2px; background:linear-gradient(90deg,#f4d0e6,#cfe6f4,#d4f2df); transition:width .4s ease;}
+        .stat:hover .stat__label::before {width:56px;}
+
+        @media (max-width:820px){
+            .stats {grid-template-columns:repeat(2,1fr); row-gap:70px;}
+            .stat:nth-child(3)::before, .stat + .stat::before {display:none;}   /* 모바일은 구분선 제거 */
+            .achieve__head h2 {font-size:34px;}
+            .stat__num {font-size:56px;}
+        }
+    </style>
+</head>
+<body>
+    <div class="scroll_space"></div>
+    <nav class="pnav" aria-label="scroll progress">
+        <div class="pnav__labels">
+            <button data-sec="home">Intro</button>
+            <button data-sec="name">Name</button>
+            <button data-sec="career">Career</button>
+        </div>
+        <div class="pnav__track">
+            <div class="pnav__fill" id="pnavFill"></div>
+            <div class="pnav__thumb" id="pnavThumb"><span class="pnav__pct" id="pnavPct">0%</span></div>
+        </div>
+    </nav>
+    <p class="hint">Scroll ↓</p>
+
+    <!-- 3D 인트로가 끝난 뒤 스크롤로 이어지는 경력 업적 섹션 -->
+    <section class="achieve">
+        <div class="achieve__head">
+            <p class="eyebrow">Career in Numbers</p>
+            <h2>숫자로 보는 발자취</h2>
+        </div>
+        <div class="stats">
+            <div class="stat">
+                <div class="stat__num" data-target="5"><span class="val">0</span><span class="suffix">yrs</span></div>
+                <div class="stat__label">Years of Experience</div>
+            </div>
+            <div class="stat">
+                <div class="stat__num" data-target="48"><span class="val">0</span><span class="suffix">+</span></div>
+                <div class="stat__label">Projects Completed</div>
+            </div>
+            <div class="stat">
+                <div class="stat__num" data-target="12"><span class="val">0</span></div>
+                <div class="stat__label">Awards &amp; Certificates</div>
+            </div>
+            <div class="stat">
+                <div class="stat__num" data-target="100"><span class="val">0</span><span class="suffix">%</span></div>
+                <div class="stat__label">Client Return Rate</div>
+            </div>
+        </div>
+    </section>
+
+    <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        /* ══════ 1. 글자를 점 좌표로 바꾸기 ══════
+           보이지 않는 2D 캔버스에 글자를 그리고,
+           잉크가 묻은 픽셀 위치만 뽑아서 "목표 좌표" 목록을 만든다 */
+        function sampleText(text) {
+            const W = 1200, H = 300;
+            const c = document.createElement('canvas');
+            c.width = W; c.height = H;
+            const ctx = c.getContext('2d');
+
+            // 글자가 캔버스 폭에 맞을 때까지 폰트 크기 줄이기 (A2z 폰트 사용)
+            let size = 240;
+            do { ctx.font = `700 ${size}px 'A2z', Arial`; size -= 5; }
+            while (ctx.measureText(text).width > W - 80);
+
+            ctx.fillStyle = '#fff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, W / 2, H / 2);
+
+            // step 간격으로 픽셀을 훑어서 글자 부분만 수집 (간격이 촘촘할수록 면이 매끈)
+            const img = ctx.getImageData(0, 0, W, H).data;
+            const pts = [];
+            const step = 4;
+            for (let y = 0; y < H; y += step) {
+                for (let x = 0; x < W; x += step) {
+                    if (img[(y * W + x) * 4 + 3] > 128) {          // 알파값 = 잉크 있음
+                        pts.push({ x: (x - W / 2), y: -(y - H / 2) });
+                    }
+                }
+            }
+            return { pts, fontPx: size + 5 };   // 점 좌표와 함께 폰트 크기도 돌려줌 (또렷한 글자 판에 재사용)
+        }
+
+        /* ══════ 2. 기본 무대 ══════ */
+        // 점(물방울)들만 담는 장면 — 투명 배경으로 오프스크린에 그려서 후처리한다
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 200);
+        camera.position.set(0, 8, 36);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        document.body.appendChild(renderer.domElement);
+
+        /* ══════ 구이(gooey) 후처리 준비 ══════
+           점들을 오프스크린(rt)에 부드러운 알파 덩어리로 그린 뒤,
+           문턱값(threshold)으로 잘라내면 가까운 방울들이 물방울처럼 합쳐진다 */
+        const rt = new THREE.WebGLRenderTarget(
+            innerWidth * renderer.getPixelRatio(),
+            innerHeight * renderer.getPixelRatio()
+        );
+        const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        const postScene = new THREE.Scene();
+        const postMat = new THREE.ShaderMaterial({
+            uniforms: { tMap: { value: rt.texture }, uFade: { value: 1 }, uGather: { value: 0 } },
+            transparent: true,    // 뒤에 그려진 것(큰 공)과 알파로 자연스럽게 섞이게
+            depthTest: false,
+            depthWrite: false,
+            vertexShader: `
+                varying vec2 vUv;
+                void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+            fragmentShader: `
+                varying vec2 vUv;
+                uniform sampler2D tMap;
+                uniform float uFade;
+                uniform float uGather;   // 0=파도(방울 또렷) → 1=글자(완전히 융합된 면)
+                void main() {
+                    vec4 c = texture2D(tMap, vUv);
+                    // 글자로 모일수록 문턱값을 낮춰서 방울 사이가 꽉 차게 → 점이 아니라 면!
+                    float t0 = mix(0.35, 0.16, uGather);
+                    float t1 = mix(0.60, 0.34, uGather);
+                    float m = smoothstep(t0, t1, clamp(c.a, 0.0, 1.0));
+                    vec3 col = clamp(c.rgb / max(c.a, 0.001), 0.0, 1.0);
+                    // 색은 그대로, 투명도로 내보내서 뒤 배경과 블렌딩 (검은 테두리 방지)
+                    gl_FragColor = vec4(col, m * uFade);
+                }`
+        });
+        postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+
+        /* ══════ 3. 파티클 만들기 ══════ */
+        // 화면 폭에 맞춰 글자의 실제 크기 결정 (좁은 화면이면 글자도 작게)
+        const visibleW = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(55 / 2)) * (innerWidth / innerHeight);
+        const textScale = Math.min(11, visibleW * 0.225) / 1200;   // 화면 대비 글자 크기 (절반으로 축소)
+
+        // A2z 웹폰트가 로드된 다음에 글자를 샘플링해야 폰트 모양이 제대로 나온다
+        try { await document.fonts.load("700 240px 'A2z'"); } catch (e) {}
+
+        const { pts: textPts, fontPx } = sampleText('KIM HYE OK');
+        const COUNT = textPts.length;                 // 파티클 수 = 글자 점 개수
+
+        const wavePos = new Float32Array(COUNT * 3);  // 파도일 때 기준 위치
+        const textPos = new Float32Array(COUNT * 3);  // 글자일 때 목표 위치
+        const delays  = new Float32Array(COUNT);      // 점마다 출발 시차 (자연스럽게)
+
+        // 효과별 파티클 데이터 (한 번만 계산해두고 매 프레임 위치 계산에 재사용)
+        const galaxy    = [];                         // 은하: {반지름, 각도, 높이}
+        const floatHome = new Float32Array(COUNT * 3);// 부유: 각 점의 기본 위치
+        const sphere    = [];                         // 구체: {theta, phi}
+
+        // 파도 기준 위치: 바닥에 격자로 깔기
+        const COLS = Math.ceil(Math.sqrt(COUNT * 2.2));
+        const ROWS = Math.ceil(COUNT / COLS);
+        const SEP = 1.1;
+        for (let i = 0; i < COUNT; i++) {
+            wavePos[i * 3]     = ((i % COLS) - COLS / 2) * SEP;
+            wavePos[i * 3 + 1] = 0;
+            wavePos[i * 3 + 2] = (Math.floor(i / COLS) - ROWS / 2) * SEP - 4;
+
+            textPos[i * 3]     = textPts[i].x * textScale;
+            textPos[i * 3 + 1] = textPts[i].y * textScale + 7;   // 글자를 눈높이로
+            textPos[i * 3 + 2] = 0;
+
+            delays[i] = Math.random() * 0.5;
+
+            // 은하: 중심에서 sqrt 분포로 퍼진 나선(3갈래)
+            const gr = Math.sqrt(Math.random()) * 24;
+            const arm = (i % 3) * (Math.PI * 2 / 3);
+            galaxy.push({ r: gr, a: gr * 0.16 + arm, y: (Math.random() - 0.5) * 4 });
+
+            // 부유: 공간에 랜덤 분포
+            floatHome[i * 3]     = (Math.random() - 0.5) * 46;
+            floatHome[i * 3 + 1] = (Math.random() - 0.5) * 26 + 5;
+            floatHome[i * 3 + 2] = (Math.random() - 0.5) * 30 - 5;
+
+            // 구체: 균일한 구면 좌표
+            sphere.push({ theta: Math.acos(2 * Math.random() - 1), phi: Math.random() * Math.PI * 2 });
+        }
+
+        /* 첫 화면 대기 효과: 호흡하는 구체 */
+        const mode = 'sphere';
+        const mouseWorld = new THREE.Vector3(0, 5, 0);   // repel용 마우스 월드 좌표
+
+        // 각 점의 "대기 위치"를 모드에 따라 계산 (파도로 모이기 전 기본 자리)
+        function idlePos(i, t, out) {
+            if (mode === 'galaxy') {
+                // 카메라를 정면으로 바라보는 나선 (XY 평면)
+                const g = galaxy[i], a = g.a + t * 0.12;
+                out.x = Math.cos(a) * g.r;
+                out.y = Math.sin(a) * g.r + 5;
+                out.z = g.y - 2;
+            } else if (mode === 'float') {
+                out.x = floatHome[i * 3]     + Math.sin(t * 0.5 + huePhase[i]) * 1.5;
+                out.y = floatHome[i * 3 + 1] + Math.sin(t * 0.7 + i) * 1.5;
+                out.z = floatHome[i * 3 + 2] + Math.cos(t * 0.4 + huePhase[i]) * 1.5;
+            } else if (mode === 'repel') {
+                let bx = floatHome[i * 3]     + Math.sin(t * 0.4 + huePhase[i]) * 1.0;
+                let by = floatHome[i * 3 + 1] + Math.sin(t * 0.5 + i) * 1.0;
+                const bz = floatHome[i * 3 + 2];
+                const dx = bx - mouseWorld.x, dy = by - mouseWorld.y;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < 100) {                          // 반경 10 안이면 밀어내기
+                    const push = (1 - Math.sqrt(d2) / 10) * 9;
+                    const inv = 1 / (Math.sqrt(d2) + 0.001);
+                    bx += dx * inv * push; by += dy * inv * push;
+                }
+                out.x = bx; out.y = by; out.z = bz;
+            } else if (mode === 'sphere') {
+                const s = sphere[i], R = 15 + Math.sin(t * 0.8) * 2.5;   // 호흡하듯 반경 변화
+                const phi = s.phi + t * 0.1;
+                out.x = R * Math.sin(s.theta) * Math.cos(phi);
+                out.y = R * Math.cos(s.theta) + 5;
+                out.z = R * Math.sin(s.theta) * Math.sin(phi) - 2;
+            } else {                                     // waves (기본)
+                const wx = wavePos[i * 3], wz = wavePos[i * 3 + 2];
+                out.x = wx;
+                out.y = Math.sin((wx + t * 3) * 0.35) * 2 + Math.sin((wz + t * 2) * 0.5) * 2;
+                out.z = wz;
+            }
+        }
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(wavePos.slice(), 3));
+
+        // 점마다 색: 자개 파스텔 톤 (분홍·하늘·민트·라벤더·크림)
+        // hue(색상환 위치)만 저장해두고, 매 프레임 살짝씩 돌려서 자개처럼 일렁이게 한다
+        const pearlHues = [0.92, 0.58, 0.38, 0.75, 0.13];   // 분홍, 하늘, 민트, 라벤더, 크림
+        const hueBase  = new Float32Array(COUNT);
+        const huePhase = new Float32Array(COUNT);
+        const colors = new Float32Array(COUNT * 3);
+        const tmpColor = new THREE.Color();
+        for (let i = 0; i < COUNT; i++) {
+            hueBase[i]  = pearlHues[Math.floor(Math.random() * pearlHues.length)];
+            huePhase[i] = Math.random() * Math.PI * 2;
+            tmpColor.setHSL(hueBase[i], 0.4, 0.85);   // 은은한 틴트 (텍스처 무늬가 비치게)
+            tmpColor.toArray(colors, i * 3);
+        }
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        // 점 텍스처를 "미니 자개 구슬"로 그리기 (큰 공과 같은 무지개 + 하이라이트)
+        const tc = document.createElement('canvas');
+        tc.width = tc.height = 128;
+        const tctx = tc.getContext('2d');
+
+        // 1) 바탕: 파스텔 무지개가 도는 원뿔형 그라디언트
+        const swirl = tctx.createConicGradient(0.6, 64, 64);
+        ['#f2c9e1', '#c9e4f2', '#cdf2d8', '#dccdf2', '#f2eac9', '#c9cff2', '#f2c9e1']
+            .forEach((c, i, arr) => swirl.addColorStop(i / (arr.length - 1), c));
+        tctx.fillStyle = swirl;
+        tctx.fillRect(0, 0, 128, 128);
+
+        // 2) 은은한 밝기만 살짝 (강한 하이라이트·어두운 테두리는 넣지 않는다!
+        //    구슬마다 음영이 있으면 글자로 합쳐져도 "공 모음"처럼 보이기 때문)
+        const glow = tctx.createRadialGradient(58, 56, 4, 64, 64, 60);
+        glow.addColorStop(0, 'rgba(255,255,255,0.55)');
+        glow.addColorStop(1, 'rgba(255,255,255,0)');
+        tctx.fillStyle = glow;
+        tctx.fillRect(0, 0, 128, 128);
+
+        // 4) 가장자리로 갈수록 서서히 사라지는 알파 (물방울 합쳐짐의 핵심 — 부드러운 필드)
+        tctx.globalCompositeOperation = 'destination-in';
+        const mask = tctx.createRadialGradient(64, 64, 0, 64, 64, 62);
+        mask.addColorStop(0, 'rgba(255,255,255,1)');
+        mask.addColorStop(0.45, 'rgba(255,255,255,0.85)');
+        mask.addColorStop(1, 'rgba(255,255,255,0)');
+        tctx.fillStyle = mask;
+        tctx.fillRect(0, 0, 128, 128);
+
+        const material = new THREE.PointsMaterial({
+            size: 0.65,
+            map: new THREE.CanvasTexture(tc),
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,   // 겹치는 방울의 알파가 서로 더해져 필드가 됨
+            vertexColors: true
+        });
+        scene.add(new THREE.Points(geometry, material));
+
+        /* ══════ 3-2. 홀드 구간에 보여줄 또렷한 A2z 글자 판 ══════
+           방울 글자와 같은 위치·크기의 평면에 고해상도 텍스트를 그려두고,
+           이름이 완성되면 방울 ↔ 글자를 크로스페이드한다 */
+        const textScene = new THREE.Scene();
+        const tcv = document.createElement('canvas');
+        tcv.width = 2400; tcv.height = 600;                     // 2배 해상도로 또렷하게
+        const tx = tcv.getContext('2d');
+        tx.fillStyle = '#ffffff';   // 글자색: 흰색
+        tx.font = `700 ${fontPx * 2}px 'A2z', Arial`;           // 샘플링과 같은 폰트·크기 (×2 해상도)
+        tx.textAlign = 'center';
+        tx.textBaseline = 'middle';
+        tx.fillText('KIM HYE OK', 1200, 300);
+        const textTex = new THREE.CanvasTexture(tcv);
+        textTex.colorSpace = THREE.SRGBColorSpace;
+
+        const textPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(1200 * textScale, 300 * textScale),   // 캔버스 좌표계 그대로 → 위치 자동 일치
+            new THREE.MeshBasicMaterial({ map: textTex, transparent: true, opacity: 0, depthWrite: false })
+        );
+        textPlane.position.set(0, 7, 0);   // 방울 글자와 같은 자리
+        textScene.add(textPlane);
+
+        /* 글자가 흘러내릴 때의 준비:
+           아래쪽 방울부터 먼저 떨어지도록 높이에 따른 지연시간 계산 (녹아내리는 느낌) */
+        const fallDelay = new Float32Array(COUNT);
+        let minTY = Infinity, maxTY = -Infinity;
+        for (let i = 0; i < COUNT; i++) {
+            minTY = Math.min(minTY, textPos[i * 3 + 1]);
+            maxTY = Math.max(maxTY, textPos[i * 3 + 1]);
+        }
+        for (let i = 0; i < COUNT; i++) {
+            const hRatio = (textPos[i * 3 + 1] - minTY) / (maxTY - minTY || 1);   // 0=글자 아래, 1=글자 위
+            fallDelay[i] = Math.random() * 0.35 + hRatio * 0.45;                  // 아래부터 흘러내리게
+        }
+
+        /* ══════ 4. 스크롤 → 두 단계 진행률 ══════
+           1단계(0 ~ 화면2개): 파도 → 글자
+           홀드(화면2개 ~ 3개): 글자 유지 (스크롤해도 그대로)
+           2단계(화면3개 ~ 5.5개): 글자 흩어짐 + 공이 커져서 화면 가득 */
+        let morph = 0, morph2 = 0;   // 실제 적용값 (부드럽게 따라감)
+        function targetMorph() {
+            return THREE.MathUtils.clamp(scrollY / (innerHeight * 2), 0, 1);
+        }
+        function targetMorph2() {
+            const HOLD = innerHeight * 1.5;   // 글자 완성 후 이만큼은 그대로 유지
+            return THREE.MathUtils.clamp((scrollY - innerHeight * 2 - HOLD) / (innerHeight * 2.5), 0, 1);
+        }
+        const smooth = x => x * x * (3 - 2 * x);   // 부드러운 가속/감속
+
+        /* ══════ 5. 매 프레임 ══════ */
+        const posAttr = geometry.attributes.position;
+        const colAttr = geometry.attributes.color;
+        const clock = new THREE.Clock();
+        let mouseX = 0, mouseY = 0;
+        addEventListener('mousemove', e => {
+            mouseX = (e.clientX / innerWidth - 0.5) * 2;
+            mouseY = (e.clientY / innerHeight - 0.5) * 2;
+        });
+
+        window.__demo = { morph: 0 };   // (검증용) 현재 모임 정도 노출
+
+        const idle = new THREE.Vector3();   // 대기 위치 계산용 임시 벡터
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = clock.getElapsedTime();
+
+            // repel 모드용: 마우스를 월드 좌표로 변환 (z=0 평면 기준)
+            const visibleH = visibleW / (innerWidth / innerHeight);
+            mouseWorld.x = mouseX * visibleW * 0.5;
+            mouseWorld.y = 5 - mouseY * visibleH * 0.5;
+
+            // 스크롤 목표값을 향해 매 프레임 6%씩 따라가기 (관성 있는 부드러움)
+            morph  += (targetMorph()  - morph)  * 0.06;
+            morph2 += (targetMorph2() - morph2) * 0.06;
+            const g = morph, g2 = morph2;
+            window.__demo.morph = g;
+            window.__demo.morph2 = g2;
+
+            for (let i = 0; i < COUNT; i++) {
+                // 점마다 시차를 두고 자기 진행도 계산
+                const p  = smooth(THREE.MathUtils.clamp((g  * (1 + delays[i]) - delays[i]), 0, 1));
+                const p2 = smooth(THREE.MathUtils.clamp((g2 * (1 + fallDelay[i]) - fallDelay[i]), 0, 1));
+
+                // 대기 위치: 선택된 효과(파도/은하/부유/밀어내기/구체)에 따라 계산
+                idlePos(i, t, idle);
+                const wx = idle.x, wy = idle.y, wz = idle.z;
+
+                // 글자 위치: 도착 후에도 살짝 숨쉬듯 떨림
+                const jitter = Math.sin(t * 2 + i) * 0.06;
+
+                // 1단계: 대기 ↔ 글자
+                const ax = wx + (textPos[i * 3] - wx) * p;
+                const ay = wy + (textPos[i * 3 + 1] + jitter - wy) * p;
+                const az = wz + (textPos[i * 3 + 2] - wz) * p;
+
+                // 2단계: 물방울처럼 아래로 가속하며 흘러내리기 (떨어지며 살짝 흔들림)
+                posAttr.array[i * 3]     = ax + Math.sin(t * 2 + huePhase[i]) * p2 * 1.2;
+                posAttr.array[i * 3 + 1] = ay - p2 * p2 * 55;
+                posAttr.array[i * 3 + 2] = az;
+
+                // 자개 쉬머: 점마다 색상이 색상환을 따라 살짝씩 일렁임
+                tmpColor.setHSL((hueBase[i] + Math.sin(t * 0.8 + huePhase[i]) * 0.07 + 1) % 1, 0.4, 0.85);
+
+                colAttr.array[i * 3]     = tmpColor.r;
+                colAttr.array[i * 3 + 1] = tmpColor.g;
+                colAttr.array[i * 3 + 2] = tmpColor.b;
+            }
+            posAttr.needsUpdate = true;
+            colAttr.needsUpdate = true;
+
+            // 글자로 모일수록 융합 강도↑ (흩어지면 다시 방울로)
+            const gather = g * (1 - g2);
+            postMat.uniforms.uGather.value = gather;
+
+            // 이름 완성~홀드 구간: 방울을 숨기고 또렷한 A2z 글자를 보여줌 (크로스페이드)
+            // 모이는 동작이 완전히 끝난 뒤(화면 2.05개~) 넉넉한 구간에 걸쳐 천천히 전환
+            const s = scrollY / innerHeight;
+            const textA = THREE.MathUtils.smoothstep(s, 2.05, 2.6) * (1 - THREE.MathUtils.smoothstep(s, 3.4, 3.8));
+            textPlane.material.opacity = textA;
+            // (글자 판은 움직이지 않는다 — 전환 중에 방울 글자와 겹상이 지면 어색해지므로)
+
+            // 글자가 절반 크기라서 모일 때는 방울도 그에 맞게 작아져야 글자가 뭉개지지 않음
+            material.size = 0.65 - gather * 0.32 - textA * 0.1 + g2 * 0.35;
+            postMat.uniforms.uFade.value = 1 - textA;   // 홀드 크로스페이드용만 남김 (떨어질 땐 끝까지 또렷)
+
+            // 마우스 패럴랙스 (진행될수록 약해짐)
+            const par = (1 - g2);
+            camera.position.x += (mouseX * (6 - g * 4) * par - camera.position.x) * 0.04;
+            camera.position.y += (8 - g * 1 - mouseY * 3 * par - camera.position.y) * 0.04;
+            camera.lookAt(0, 4 * g, 0);
+
+            // 1) 점(물방울)들을 오프스크린에 알파 필드로 그리기
+            renderer.setRenderTarget(rt);
+            renderer.setClearColor('#000000', 0);
+            renderer.clear();
+            renderer.render(scene, camera);
+
+            // 2) 검은 배경 위에 물방울 합성을 알파 블렌딩으로 얹기
+            renderer.setRenderTarget(null);
+            renderer.setClearColor('#000000', 1);
+            renderer.clear();
+            renderer.autoClear = false;
+            renderer.render(postScene, postCam);
+
+            // 3) 홀드 구간의 또렷한 A2z 글자를 맨 위에
+            renderer.render(textScene, camera);
+            renderer.autoClear = true;
+        }
+        animate();
+
+        addEventListener('resize', () => {
+            camera.aspect = innerWidth / innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(innerWidth, innerHeight);
+            rt.setSize(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
+        });
+
+        /* ══════ 스크롤 진행 네비게이션 ══════ */
+        const pnavFill  = document.getElementById('pnavFill');
+        const pnavThumb = document.getElementById('pnavThumb');
+        const pnavPct   = document.getElementById('pnavPct');
+        const hintEl    = document.querySelector('.hint');
+        const secBtns   = [...document.querySelectorAll('.pnav__labels button')];
+
+        // 각 섹션의 스크롤 목표 위치 (Name = 이름 홀드 지점, Career = 업적 섹션)
+        function secTargets() {
+            const achieve = document.querySelector('.achieve');
+            return {
+                home: 0,
+                name: innerHeight * 2.6,
+                career: achieve ? achieve.offsetTop : document.body.scrollHeight
+            };
+        }
+        secBtns.forEach(b => b.addEventListener('click', () => {
+            const y = secTargets()[b.dataset.sec] || 0;
+            scrollTo({ top: y, behavior: 'smooth' });
+        }));
+
+        function updatePnav() {
+            const max = document.body.scrollHeight - innerHeight;
+            const p = max > 0 ? Math.min(scrollY / max, 1) : 0;
+            pnavFill.style.height = (p * 100) + '%';
+            pnavThumb.style.top = (p * 100) + '%';
+            pnavPct.textContent = Math.round(p * 100) + '%';
+
+            // 현재 위치가 지난 마지막 섹션을 활성화
+            const t = secTargets();
+            const order = ['home', 'name', 'career'];
+            let active = 'home';
+            order.forEach(k => { if (scrollY >= t[k] - innerHeight * 0.5) active = k; });
+            secBtns.forEach(b => b.classList.toggle('on', b.dataset.sec === active));
+
+            hintEl.style.opacity = scrollY > innerHeight * 0.6 ? '0' : '1';   // 살짝만 내리면 힌트 사라짐
+        }
+        hintEl.style.transition = 'opacity .4s';
+        addEventListener('scroll', updatePnav, { passive: true });
+        updatePnav();
+    </script>
+
+    <!-- 업적 숫자 카운트업 (섹션이 화면에 들어오면 0 → 목표값) -->
+    <script>
+        const easeOut = x => 1 - Math.pow(1 - x, 3);
+        function countUp(el, target, dur) {
+            const start = performance.now();
+            (function tick(now) {
+                const p = Math.min((now - start) / dur, 1);
+                el.textContent = Math.round(target * easeOut(p));
+                if (p < 1) requestAnimationFrame(tick);
+                else el.textContent = target;
+            })(start);
+        }
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (!e.isIntersecting) return;
+                const num = e.target;
+                countUp(num.querySelector('.val'), +num.dataset.target, 1600);
+                io.unobserve(num);
+            });
+        }, { threshold: 0.6 });
+        document.querySelectorAll('.stat__num').forEach(n => io.observe(n));
+    </script>
+</body>
+</html>
